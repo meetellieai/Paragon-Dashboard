@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ellie — AI Assistant · Paragon Pest Control</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: #F0F4F8; color: #0B1F4A; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes bounce { 0%,80%,100% { transform:translateY(0); } 40% { transform:translateY(-7px); } }
+    .fade-in { animation: fadeIn .3s ease; }
+    .dot { animation: bounce 1.2s infinite; }
+    .dot:nth-child(2) { animation-delay:.2s; }
+    .dot:nth-child(3) { animation-delay:.4s; }
+    .card { transition: transform .15s, box-shadow .15s; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(11,31,74,.14) !important; }
+    .tabbtn { transition: all .2s; cursor: pointer; }
+    .tabbtn:hover { opacity: .8; }
+    .action-btn { transition: opacity .15s, transform .1s; cursor: pointer; }
+    .action-btn:hover { opacity: .88; transform: scale(1.02); }
+    input:focus, textarea:focus { outline: none; border-color: #2D8C4E !important; box-shadow: 0 0 0 3px rgba(45,140,78,.15); }
+    ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(11,31,74,.15); border-radius: 4px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+// ── Colour tokens ──
+const NAVY    = "#0B1F4A";
+const NAVY2   = "#142660";
+const NAVY3   = "#1E3070";
+const GREEN   = "#2D8C4E";
+const GREEN2  = "#37A85F";
+const GBRIGHT = "#4ACA75";
+const WHITE   = "#FFFFFF";
+const OFFWHITE= "#F0F4F8";
+const BD      = "rgba(11,31,74,.1)";
+
+// ── Conversation data ──
+const conversations = [
+  {
+    id: 1,
+    name: "Sandra Mitchell",
+    phone: "(941) 555-0182",
+    date: "Today, 8:42 AM",
+    summary: "General pest control — quarterly plan",
+    leadCaptured: true,
+    thread: [
+      { from: "ellie",    text: "Hi Sandra! Sorry we missed your call — I'm Ellie, the AI assistant for Paragon Pest Control. How can I help you today?" },
+      { from: "customer", text: "Hi, I'm looking for regular pest control service for my home." },
+      { from: "ellie",    text: "Great! We'd love to help. Are you dealing with any specific pests right now, or looking for general protection?" },
+      { from: "customer", text: "Mostly ants and roaches. I want something ongoing." },
+      { from: "ellie",    text: "Perfect — Paragon offers monthly, bi-monthly, and quarterly plans with no long-term contracts. What's the approximate size of your home?" },
+      { from: "customer", text: "About 2,000 square feet, in Parrish." },
+      { from: "ellie",    text: "We serve Parrish regularly! What's the best day for Ed and the team to give you a call back and set up a free inspection?" },
+      { from: "customer", text: "Wednesday works great." },
+      { from: "ellie",    text: "Perfect, Sandra! I've passed your details to Paragon and someone will reach out Wednesday to schedule your free inspection. Thanks for calling! 🐜" },
+    ]
+  },
+  {
+    id: 2,
+    name: "Unknown Caller",
+    phone: "(941) 555-0341",
+    date: "Today, 9:15 AM",
+    summary: "Didn't respond after initial message",
+    leadCaptured: false,
+    thread: [
+      { from: "ellie", text: "Hi! Sorry we missed your call — I'm Ellie, the AI assistant for Paragon Pest Control. How can I help you today?" },
+    ]
+  },
+  {
+    id: 3,
+    name: "James Hooper",
+    phone: "(813) 555-0907",
+    date: "Today, 7:58 AM",
+    summary: "Termite inspection — new home purchase",
+    leadCaptured: true,
+    thread: [
+      { from: "ellie",    text: "Hi James! Sorry we missed your call — I'm Ellie from Paragon Pest Control. What can I help you with today?" },
+      { from: "customer", text: "Yeah I just bought a house and I need a termite inspection before closing." },
+      { from: "ellie",    text: "Congratulations on the new home! WDO inspections are something Paragon handles all the time. Is the property in Manatee or Polk County?" },
+      { from: "customer", text: "It's in Bradenton." },
+      { from: "ellie",    text: "Perfect — we serve Bradenton regularly. How soon do you need the inspection completed?" },
+      { from: "customer", text: "As soon as possible, closing is next Friday." },
+      { from: "ellie",    text: "Got it — I've flagged this as urgent for Ed and the team. What's the best number to reach you for scheduling?" },
+      { from: "customer", text: "This number is fine, call anytime." },
+      { from: "ellie",    text: "Perfect James! Paragon will call you back shortly to get you scheduled ASAP. Thanks for reaching out! 🪲" },
+    ]
+  },
+  {
+    id: 4,
+    name: "Lisa Fontaine",
+    phone: "(941) 555-0254",
+    date: "Yesterday, 3:22 PM",
+    summary: "Mosquito reduction program — backyard",
+    leadCaptured: true,
+    thread: [
+      { from: "ellie",    text: "Hi Lisa! Sorry we missed you — I'm Ellie from Paragon Pest Control. How can I help?" },
+      { from: "customer", text: "Hi, we have a terrible mosquito problem in our backyard. We can barely go outside." },
+      { from: "ellie",    text: "That's a really common problem in Florida, especially this time of year! Paragon has a great mosquito reduction program. Do you have a pool or water features in the yard?" },
+      { from: "customer", text: "Yes we have a pool and a small pond." },
+      { from: "ellie",    text: "Perfect — our team will assess both areas. Are you in the Manatee County area?" },
+      { from: "customer", text: "Yes, Lakewood Ranch." },
+      { from: "ellie",    text: "We serve Lakewood Ranch all the time. What day works best for a free consultation call?" },
+      { from: "customer", text: "Anytime Friday works." },
+      { from: "ellie",    text: "Wonderful Lisa! I've sent your details to Paragon — expect a call Friday. We'll get those mosquitoes under control! 🦟" },
+    ]
+  },
+  {
+    id: 5,
+    name: "Marcus Webb",
+    phone: "(941) 555-0611",
+    date: "Yesterday, 1:45 PM",
+    summary: "Rodent exclusion — garage and attic",
+    leadCaptured: true,
+    thread: [
+      { from: "ellie",    text: "Hi Marcus! Sorry we missed your call — I'm Ellie from Paragon Pest Control. How can I help you today?" },
+      { from: "customer", text: "Hey, I've been hearing noises in my attic and I think I have rats." },
+      { from: "ellie",    text: "That's definitely something to take care of quickly! Paragon specializes in rodent exclusion — we find how they're getting in and seal it up. Is this a one-story or two-story home?" },
+      { from: "customer", text: "Two story, about 2,500 square feet." },
+      { from: "ellie",    text: "Got it. Are you also noticing anything in the garage or just the attic?" },
+      { from: "customer", text: "Both actually, yeah." },
+      { from: "ellie",    text: "We'll do a full inspection of both. What's the best day this week for Ed's team to come take a look?" },
+      { from: "customer", text: "Tomorrow or Thursday." },
+      { from: "ellie",    text: "Done! I've flagged this as a priority and passed your info to Paragon. Expect a call tomorrow to confirm. Thanks Marcus! 🐀" },
+    ]
+  },
+];
+
+// ── Lead Pipeline ──
+const leads = [
+  {
+    name: "Sandra Mitchell",
+    phone: "(941) 555-0182",
+    service: "General Pest Control — Quarterly Plan (~2,000 sqft)",
+    callbackDay: "Wednesday",
+    notified: "Today, 8:51 AM",
+    notifyMethod: "SMS + Email",
+    status: "New"
+  },
+  {
+    name: "James Hooper",
+    phone: "(813) 555-0907",
+    service: "WDO Termite Inspection — Bradenton (URGENT)",
+    callbackDay: "ASAP",
+    notified: "Today, 8:06 AM",
+    notifyMethod: "SMS + Email",
+    status: "Contacted"
+  },
+  {
+    name: "Lisa Fontaine",
+    phone: "(941) 555-0254",
+    service: "Mosquito Reduction — Lakewood Ranch",
+    callbackDay: "Friday",
+    notified: "Yesterday, 3:29 PM",
+    notifyMethod: "SMS + Email",
+    status: "Contacted"
+  },
+  {
+    name: "Marcus Webb",
+    phone: "(941) 555-0611",
+    service: "Rodent Exclusion — Attic & Garage (~2,500 sqft)",
+    callbackDay: "Tomorrow or Thursday",
+    notified: "Yesterday, 1:52 PM",
+    notifyMethod: "SMS + Email",
+    status: "New"
+  },
+];
+
+const statusColors = {
+  "New":       { bg: "rgba(45,140,78,.12)",  color: GREEN },
+  "Contacted": { bg: "rgba(11,31,74,.08)",   color: NAVY2 },
+  "Closed":    { bg: "rgba(45,140,78,.2)",   color: "#1a6b38" },
+};
+
+function App() {
+  const [isActivated, setIsActivated] = React.useState(false);
+  const [activeTab,   setActiveTab]   = React.useState("conversations");
+  const [openThread,  setOpenThread]  = React.useState(null);
+
+  const totalLeads = conversations.filter(c => c.leadCaptured).length;
+
+  // ── SPLASH ──
+  if (!isActivated) {
+    return (
+      <div style={{ minHeight: "100vh", background: `linear-gradient(160deg, ${NAVY} 0%, ${NAVY2} 50%, ${NAVY3} 100%)`, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, position: "relative", overflow: "hidden" }}>
+        {/* Grid texture */}
+        <div style={{ position: "absolute", inset: 0, backgroundImage: "linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px)", backgroundSize: "48px 48px", pointerEvents: "none" }} />
+        {/* Green glow */}
+        <div style={{ position: "absolute", top: "30%", right: "15%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(45,140,78,.15) 0%, transparent 70%)", pointerEvents: "none" }} />
+
+        <div className="fade-in" style={{ background: WHITE, borderRadius: 20, padding: "48px 44px", maxWidth: 420, width: "100%", textAlign: "center", boxShadow: "0 32px 80px rgba(0,0,0,.4)" }}>
+
+          {/* Logo */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+            <img src="data:image/webp;base64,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" alt="Paragon Pest Control" style={{ height: "56px", width: "auto", objectFit: "contain" }} />
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, margin: "20px 0" }}>
+            <div style={{ height: 1, flex: 1, background: BD }} />
+            <span style={{ fontSize: 13, fontStyle: "italic", color: "#9CA3AF", whiteSpace: "nowrap" }}>powered by ellie</span>
+            <div style={{ height: 1, flex: 1, background: BD }} />
+          </div>
+
+          <p style={{ fontSize: 12, color: "#9CA3AF", marginBottom: 28 }}>Sign in to access your dashboard</p>
+
+          <div style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 14, marginBottom: 24 }}>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: NAVY, letterSpacing: "1px", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Email</label>
+              <input placeholder="ed@paragonpestcontrol.com" type="email"
+                style={{ width: "100%", border: `1.5px solid ${BD}`, borderRadius: 8, padding: "12px 14px", fontSize: 14, fontFamily: "inherit", background: OFFWHITE, color: NAVY }} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: NAVY, letterSpacing: "1px", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Password</label>
+              <input onKeyDown={e => e.key === "Enter" && setIsActivated(true)}
+                placeholder="••••••••" type="password"
+                style={{ width: "100%", border: `1.5px solid ${BD}`, borderRadius: 8, padding: "12px 14px", fontSize: 14, fontFamily: "inherit", background: OFFWHITE, color: NAVY }} />
+            </div>
+          </div>
+
+          <button className="action-btn" onClick={() => setIsActivated(true)}
+            style={{ width: "100%", background: `linear-gradient(135deg, ${NAVY}, ${NAVY2})`, color: WHITE, border: "none", borderRadius: 10, padding: "15px 0", fontSize: 15, fontWeight: 800, fontFamily: "inherit", boxShadow: "0 4px 18px rgba(11,31,74,.35)", letterSpacing: "0.3px" }}>
+            Enter Dashboard →
+          </button>
+
+          <p style={{ marginTop: 16, fontSize: 11, color: "rgba(11,31,74,.35)" }}>Secured by Ellie AI · meetellie.ai</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── MAIN DASHBOARD ──
+  return (
+    <div style={{ minHeight: "100vh", background: OFFWHITE }}>
+
+      {/* HEADER */}
+      <div style={{ background: `linear-gradient(135deg, ${NAVY} 0%, ${NAVY2} 60%, ${NAVY3} 100%)`, padding: "0 28px", boxShadow: "0 4px 24px rgba(11,31,74,.3)" }}>
+        <div style={{ maxWidth: 1040, margin: "0 auto" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0 14px" }}>
+            {/* Logo */}
+            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", background: "white", padding: "6px 12px", borderRadius: 8 }} onClick={() => setIsActivated(false)}>
+              <img src="data:image/webp;base64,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" alt="Paragon Pest Control" style={{ height: "36px", width: "auto", objectFit: "contain" }} />
+            </div>
+
+          </div>
+
+          {/* Stats */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, paddingBottom: 18 }}>
+            <div style={{ background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 10, padding: "14px 18px", display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ fontSize: 28 }}>💬</div>
+              <div>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", color: WHITE, fontSize: 36, lineHeight: 1, letterSpacing: 1 }}>{conversations.length}</div>
+                <div style={{ color: "rgba(255,255,255,.6)", fontSize: 11, fontWeight: 600, letterSpacing: "0.5px", marginTop: 3 }}>CONVERSATIONS TODAY</div>
+              </div>
+            </div>
+            <div style={{ background: "rgba(45,140,78,.2)", border: "1px solid rgba(74,202,117,.25)", borderRadius: 10, padding: "14px 18px", display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ fontSize: 28 }}>🎯</div>
+              <div>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", color: GBRIGHT, fontSize: 36, lineHeight: 1, letterSpacing: 1 }}>{totalLeads}</div>
+                <div style={{ color: "rgba(255,255,255,.6)", fontSize: 11, fontWeight: 600, letterSpacing: "0.5px", marginTop: 3 }}>LEADS CAPTURED</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* TABS */}
+      <div style={{ background: WHITE, borderBottom: `1px solid ${BD}`, position: "sticky", top: 0, zIndex: 40, boxShadow: "0 2px 8px rgba(11,31,74,.05)" }}>
+        <div style={{ maxWidth: 1040, margin: "0 auto", display: "flex", padding: "0 28px" }}>
+          {[
+            { id: "conversations", label: "Conversations", icon: "💬" },
+            { id: "pipeline",      label: "Lead Pipeline",  icon: "🎯" },
+          ].map(t => (
+            <button key={t.id} className="tabbtn" onClick={() => { setActiveTab(t.id); setOpenThread(null); }}
+              style={{ padding: "15px 22px", border: "none", background: "transparent", fontFamily: "inherit", fontSize: 14, fontWeight: 700,
+                color: activeTab === t.id ? NAVY : "#9CA3AF",
+                borderBottom: activeTab === t.id ? `2.5px solid ${GREEN}` : "2.5px solid transparent",
+                display: "flex", alignItems: "center", gap: 7 }}>
+              {t.icon} {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* CONTENT */}
+      <div style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 28px" }}>
+
+        {/* CONVERSATIONS TAB */}
+        {activeTab === "conversations" && (
+          <div className="fade-in">
+            {openThread !== null && (
+              <button className="action-btn" onClick={() => setOpenThread(null)}
+                style={{ background: "none", border: `1px solid ${BD}`, borderRadius: 8, padding: "8px 14px", fontSize: 13, fontWeight: 700, color: NAVY, fontFamily: "inherit", marginBottom: 18, display: "flex", alignItems: "center", gap: 6 }}>
+                ← Back to Conversations
+              </button>
+            )}
+
+            {openThread !== null ? (() => {
+              const convo = conversations.find(c => c.id === openThread);
+              return (
+                <div style={{ background: WHITE, borderRadius: 12, border: `1px solid ${BD}`, overflow: "hidden", boxShadow: "0 4px 20px rgba(11,31,74,.07)" }}>
+                  {/* Thread header */}
+                  <div style={{ background: `linear-gradient(135deg, ${NAVY}, ${NAVY2})`, padding: "16px 22px", display: "flex", alignItems: "center", gap: 14 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(45,140,78,.25)", border: `2px solid ${GREEN}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Bebas Neue', sans-serif", fontSize: 16, fontWeight: 700, color: WHITE, flexShrink: 0 }}>
+                      {convo.name === "Unknown Caller" ? "?" : convo.name.split(" ").map(n=>n[0]).join("")}
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, color: WHITE, fontSize: 16 }}>{convo.name}</div>
+                      <div style={{ fontSize: 12, color: "rgba(255,255,255,.6)", marginTop: 2 }}>{convo.phone} · {convo.date}</div>
+                    </div>
+                    <div style={{ marginLeft: "auto" }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, padding: "4px 12px", borderRadius: 20,
+                        background: convo.leadCaptured ? "rgba(45,140,78,.3)" : "rgba(255,255,255,.1)",
+                        color: convo.leadCaptured ? GBRIGHT : "rgba(255,255,255,.5)" }}>
+                        {convo.leadCaptured ? "✓ Lead Captured" : "No Lead"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* SMS thread */}
+                  <div style={{ padding: "20px 22px", display: "flex", flexDirection: "column", gap: 12, background: OFFWHITE, minHeight: 300 }}>
+                    {convo.thread.map((msg, i) => (
+                      <div key={i} style={{ display: "flex", justifyContent: msg.from === "customer" ? "flex-end" : "flex-start", alignItems: "flex-end", gap: 8 }}>
+                        {msg.from === "ellie" && (
+                          <div style={{ width: 30, height: 30, borderRadius: "50%", background: NAVY, border: `1.5px solid ${GREEN}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Bebas Neue', sans-serif", fontSize: 12, color: GBRIGHT, flexShrink: 0 }}>E</div>
+                        )}
+                        <div style={{
+                          background: msg.from === "customer" ? NAVY : WHITE,
+                          color: msg.from === "customer" ? WHITE : NAVY,
+                          borderRadius: msg.from === "customer" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                          padding: "10px 15px", fontSize: 14, maxWidth: "68%", lineHeight: 1.55, fontWeight: 500,
+                          border: msg.from === "customer" ? "none" : `1px solid ${BD}`,
+                          boxShadow: "0 1px 4px rgba(11,31,74,.07)"
+                        }}>
+                          {msg.text}
+                        </div>
+                        {msg.from === "customer" && (
+                          <div style={{ width: 30, height: 30, borderRadius: "50%", background: "rgba(11,31,74,.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: NAVY, flexShrink: 0 }}>
+                            {convo.name === "Unknown Caller" ? "?" : convo.name.split(" ").map(n=>n[0]).join("")}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ padding: "12px 22px", borderTop: `1px solid ${BD}`, background: WHITE, display: "flex", gap: 20, fontSize: 12, color: "#9CA3AF" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6 }}><div style={{ width: 10, height: 10, borderRadius: "50%", background: NAVY }} /> Ellie</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6 }}><div style={{ width: 10, height: 10, borderRadius: "50%", background: "rgba(11,31,74,.2)" }} /> Customer</span>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <h2 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, color: NAVY, letterSpacing: 1 }}>All Conversations</h2>
+                  <span style={{ fontSize: 12, color: "#9CA3AF", fontWeight: 600 }}>{conversations.length} total · {totalLeads} leads captured</span>
+                </div>
+                {conversations.map(convo => (
+                  <div key={convo.id} className="card" onClick={() => setOpenThread(convo.id)}
+                    style={{ background: WHITE, borderRadius: 10, padding: "16px 20px", border: `1px solid ${BD}`, display: "flex", alignItems: "center", gap: 16, cursor: "pointer", boxShadow: "0 2px 8px rgba(11,31,74,.04)" }}>
+                    <div style={{ width: 48, height: 48, borderRadius: "50%", flexShrink: 0,
+                      background: convo.leadCaptured ? "rgba(45,140,78,.1)" : "rgba(11,31,74,.06)",
+                      border: `2px solid ${convo.leadCaptured ? GREEN : "rgba(11,31,74,.12)"}`,
+                      display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: NAVY }}>
+                      {convo.name === "Unknown Caller" ? "?" : convo.name.split(" ").map(n=>n[0]).join("")}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <span style={{ fontWeight: 700, fontSize: 15, color: NAVY }}>{convo.name}</span>
+                        <span style={{ fontSize: 11, color: "#9CA3AF", flexShrink: 0, marginLeft: 12 }}>{convo.date}</span>
+                      </div>
+                      <div style={{ fontSize: 13, color: "#9CA3AF", marginTop: 2 }}>{convo.phone}</div>
+                      <div style={{ fontSize: 13, color: GREEN, fontWeight: 600, marginTop: 4 }}>🐜 {convo.summary}</div>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, borderRadius: 20, padding: "3px 12px",
+                        background: convo.leadCaptured ? "rgba(45,140,78,.1)" : "rgba(11,31,74,.06)",
+                        color: convo.leadCaptured ? GREEN : "#9CA3AF" }}>
+                        {convo.leadCaptured ? "✓ Lead Captured" : "No Response"}
+                      </span>
+                      <span style={{ fontSize: 11, color: GREEN, fontWeight: 600 }}>View thread →</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PIPELINE TAB */}
+        {activeTab === "pipeline" && (
+          <div className="fade-in">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <h2 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, color: NAVY, letterSpacing: 1 }}>Lead Pipeline</h2>
+              <span style={{ fontSize: 12, color: "#9CA3AF", fontWeight: 600 }}>{leads.length} leads delivered to Paragon</span>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {leads.map((lead, i) => (
+                <div key={i} style={{ background: WHITE, borderRadius: 10, padding: "20px 24px", border: `1px solid ${BD}`, boxShadow: "0 2px 8px rgba(11,31,74,.04)" }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+                    <div style={{ width: 48, height: 48, borderRadius: "50%", flexShrink: 0,
+                      background: "rgba(45,140,78,.1)", border: `2px solid ${GREEN}`,
+                      display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: NAVY }}>
+                      {lead.name.split(" ").map(n=>n[0]).join("")}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 8 }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 16, color: NAVY }}>{lead.name}</div>
+                          <div style={{ fontSize: 13, color: "#9CA3AF", marginTop: 2 }}>{lead.phone}</div>
+                        </div>
+                        <span style={{ fontSize: 11, fontWeight: 800, borderRadius: 20, padding: "4px 14px",
+                          background: statusColors[lead.status]?.bg,
+                          color: statusColors[lead.status]?.color }}>
+                          {lead.status}
+                        </span>
+                      </div>
+                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                        <div style={{ background: OFFWHITE, borderRadius: 8, padding: "10px 14px", border: `1px solid ${BD}` }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 4 }}>Service</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: NAVY }}>🐜 {lead.service}</div>
+                        </div>
+                        <div style={{ background: OFFWHITE, borderRadius: 8, padding: "10px 14px", border: `1px solid ${BD}` }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 4 }}>Callback Day</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: NAVY }}>📅 {lead.callbackDay}</div>
+                        </div>
+                        <div style={{ background: "rgba(45,140,78,.06)", borderRadius: 8, padding: "10px 14px", border: "1px solid rgba(45,140,78,.2)" }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 4 }}>Delivered to Paragon</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: NAVY }}>✅ {lead.notified}</div>
+                          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>{lead.notifyMethod}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Summary bar */}
+            <div style={{ marginTop: 16, padding: "16px 20px", background: "rgba(45,140,78,.06)", border: "1px solid rgba(45,140,78,.2)", borderRadius: 10, display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ fontSize: 22 }}>✦</span>
+              <span style={{ fontSize: 13, color: NAVY, fontWeight: 600, lineHeight: 1.5 }}>
+                Every lead above was captured by Ellie and delivered directly to Paragon Pest Control via SMS and email — automatically, with zero missed calls going unanswered.
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
